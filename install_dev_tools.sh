@@ -21,6 +21,7 @@ readonly DJANGO_VENV="${HOME}/.venvs/django"
 
 PYTHON_BIN="python3"
 DOCKER_REPO_READY=false
+DOCKER_FROM_DISTRO=false
 
 # ---------- Helpers ----------
 
@@ -31,6 +32,14 @@ die()  { printf '\033[1;31m[ERROR]\033[0m %s\n' "$*" >&2; exit 1; }
 
 command_exists() {
     command -v "$1" >/dev/null 2>&1
+}
+
+# Returns 0 only for a native Linux binary. In WSL, Windows executables
+# (e.g. the Docker Desktop CLI stub) leak into PATH from /mnt/<drive>/.
+native_command_exists() {
+    local path
+    path="$(command -v "$1" 2>/dev/null)" || return 1
+    [[ "${path}" != /mnt/* ]]
 }
 
 # Run privileged commands through sudo (unless we are already root)
@@ -69,10 +78,20 @@ check_os() {
 setup_docker_repo() {
     [[ "${DOCKER_REPO_READY}" == true ]] && return 0
 
-    log "Adding the official Docker apt repository..."
     ${SUDO} apt-get update -y
     apt_install ca-certificates curl gnupg
+    DOCKER_REPO_READY=true
 
+    # Brand-new releases may not be in the Docker repository yet:
+    # fall back to the packages from the distribution itself.
+    local repo_url="https://download.docker.com/linux/${OS_ID}"
+    if ! curl -fsSI "${repo_url}/dists/${OS_CODENAME}/Release" >/dev/null 2>&1; then
+        warn "The Docker repository has no '${OS_CODENAME}' release, using ${OS_ID} packages instead."
+        DOCKER_FROM_DISTRO=true
+        return 0
+    fi
+
+    log "Adding the official Docker apt repository..."
     ${SUDO} install -m 0755 -d /etc/apt/keyrings
     ${SUDO} curl -fsSL "https://download.docker.com/linux/${OS_ID}/gpg" \
         -o /etc/apt/keyrings/docker.asc
@@ -83,18 +102,21 @@ https://download.docker.com/linux/${OS_ID} ${OS_CODENAME} stable" \
         | ${SUDO} tee /etc/apt/sources.list.d/docker.list >/dev/null
 
     ${SUDO} apt-get update -y
-    DOCKER_REPO_READY=true
 }
 
 install_docker() {
-    if command_exists docker; then
+    if native_command_exists docker; then
         ok "Docker is already installed: $(docker --version)"
         return 0
     fi
 
     log "Installing Docker..."
     setup_docker_repo
-    apt_install docker-ce docker-ce-cli containerd.io docker-buildx-plugin
+    if [[ "${DOCKER_FROM_DISTRO}" == true ]]; then
+        apt_install docker.io
+    else
+        apt_install docker-ce docker-ce-cli containerd.io docker-buildx-plugin
+    fi
 
     # Enable the service on boot (if the system runs systemd)
     if command_exists systemctl && [[ -d /run/systemd/system ]]; then
@@ -116,18 +138,24 @@ install_docker() {
 # ---------- Docker Compose ----------
 
 install_docker_compose() {
-    if docker compose version >/dev/null 2>&1; then
+    if native_command_exists docker && docker compose version >/dev/null 2>&1; then
         ok "Docker Compose is already installed: $(docker compose version)"
         return 0
     fi
-    if command_exists docker-compose; then
+    if native_command_exists docker-compose; then
         ok "Docker Compose (standalone) is already installed: $(docker-compose --version)"
         return 0
     fi
 
     log "Installing Docker Compose (plugin)..."
     setup_docker_repo
-    apt_install docker-compose-plugin
+    if [[ "${DOCKER_FROM_DISTRO}" == false ]]; then
+        apt_install docker-compose-plugin
+    elif [[ "${OS_ID}" == "ubuntu" ]]; then
+        apt_install docker-compose-v2
+    else
+        apt_install docker-compose
+    fi
 
     ok "Docker Compose installed: $(docker compose version)"
 }
