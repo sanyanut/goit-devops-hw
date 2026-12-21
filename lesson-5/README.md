@@ -85,7 +85,7 @@ S3-бакет і таблиця DynamoDB, у яких зберігається �
    ```
    На запитання `Do you want to copy existing state to the new backend?` відповідайте `yes`.
 4. Після цього стейт зберігається в `s3://sanyanut-terraform-state-lesson-5/lesson-5/terraform.tfstate`,
-   а блокування виконується через таблицю `terraform-locks`. Локальний `terraform.tfstate` можна видалити.
+   а блокування виконується через таблицю `sanyanut-terraform-locks`. Локальний `terraform.tfstate` можна видалити.
 
 Надалі достатньо звичайних `terraform plan` / `terraform apply`.
 

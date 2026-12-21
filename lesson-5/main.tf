@@ -17,7 +17,7 @@ provider "aws" {
 module "s3_backend" {
   source      = "./modules/s3-backend"
   bucket_name = "sanyanut-terraform-state-lesson-5"
-  table_name  = "terraform-locks"
+  table_name  = "sanyanut-terraform-locks"
 }
 
 # Підключаємо модуль VPC
