@@ -1,6 +1,6 @@
 # Lesson 5 — Terraform: S3-бекенд, VPC та ECR на AWS
 
-Terraform-проєкт, що розгортає базову інфраструктуру в AWS (регіон `us-west-2`):
+Terraform-проєкт, що розгортає базову інфраструктуру в AWS (регіон `us-east-1`):
 
 - **S3 + DynamoDB** — віддалене зберігання стейту з версіюванням і блокуванням;
 - **VPC** — мережа з 3 публічними та 3 приватними підмережами, Internet Gateway, NAT Gateway і таблицями маршрутів;
@@ -133,7 +133,7 @@ S3-бакет і таблиця DynamoDB, у яких зберігається �
 Створює мережеву інфраструктуру.
 
 - **VPC** із заданим CIDR (`10.0.0.0/16`), увімкнені DNS support / hostnames.
-- **3 публічні підмережі** (`10.0.1.0/24`–`10.0.3.0/24`) у зонах `us-west-2a/b/c`, з автопризначенням публічних IP.
+- **3 публічні підмережі** (`10.0.1.0/24`–`10.0.3.0/24`) у зонах `us-east-1a/b/c`, з автопризначенням публічних IP.
 - **3 приватні підмережі** (`10.0.4.0/24`–`10.0.6.0/24`) у тих самих зонах.
 - **Internet Gateway** — вихід в інтернет для публічних підмереж.
 - **NAT Gateway** (з Elastic IP) у першій публічній підмережі — вихідний доступ в інтернет для приватних підмереж.
@@ -164,7 +164,7 @@ S3-бакет і таблиця DynamoDB, у яких зберігається �
 
 ```bash
 REPO_URL=$(terraform output -raw ecr_repository_url)
-aws ecr get-login-password --region us-west-2 | docker login --username AWS --password-stdin "${REPO_URL%%/*}"
+aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin "${REPO_URL%%/*}"
 docker build -t lesson-5-app .
 docker tag lesson-5-app:latest "$REPO_URL:latest"
 docker push "$REPO_URL:latest"
