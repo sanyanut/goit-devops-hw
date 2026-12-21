@@ -3,7 +3,7 @@
 # першого запуску цей блок треба закоментувати (див. README.md → "Перший запуск").
 terraform {
   backend "s3" {
-    bucket         = "sanyanut-terraform-state-lesson-5"
+    bucket         = "sanyanut-tfstate-lesson-5-usw2"
     key            = "lesson-5/terraform.tfstate"
     region         = "us-west-2"
     dynamodb_table = "sanyanut-terraform-locks"

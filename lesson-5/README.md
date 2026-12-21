@@ -48,7 +48,7 @@ lesson-5/
 aws sts get-caller-identity
 ```
 
-> Назва S3-бакета має бути **глобально унікальною**. Якщо `sanyanut-terraform-state-lesson-5` зайнята,
+> Назва S3-бакета має бути **глобально унікальною**. Якщо `sanyanut-tfstate-lesson-5-usw2` зайнята,
 > змініть її в `main.tf` (модуль `s3_backend`) **і** в `backend.tf`.
 
 ## Команди
@@ -84,7 +84,7 @@ S3-бакет і таблиця DynamoDB, у яких зберігається �
    terraform init -migrate-state
    ```
    На запитання `Do you want to copy existing state to the new backend?` відповідайте `yes`.
-4. Після цього стейт зберігається в `s3://sanyanut-terraform-state-lesson-5/lesson-5/terraform.tfstate`,
+4. Після цього стейт зберігається в `s3://sanyanut-tfstate-lesson-5-usw2/lesson-5/terraform.tfstate`,
    а блокування виконується через таблицю `sanyanut-terraform-locks`. Локальний `terraform.tfstate` можна видалити.
 
 Надалі достатньо звичайних `terraform plan` / `terraform apply`.

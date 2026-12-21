@@ -16,7 +16,7 @@ provider "aws" {
 # Підключаємо модуль S3 та DynamoDB
 module "s3_backend" {
   source      = "./modules/s3-backend"
-  bucket_name = "sanyanut-terraform-state-lesson-5"
+  bucket_name = "sanyanut-tfstate-lesson-5-usw2"
   table_name  = "sanyanut-terraform-locks"
 }
 
