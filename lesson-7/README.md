@@ -18,6 +18,7 @@ lesson-7/
 ├── main.tf                  # Провайдер AWS і підключення модулів
 ├── backend.tf               # Бекенд для стейтів (S3 + DynamoDB)
 ├── outputs.tf               # Загальні вихідні дані з усіх модулів
+├── variables.tf             # Опційні ARN існуючих IAM-ролей для EKS
 │
 ├── modules/
 │   ├── s3-backend/          # S3-бакет для стейтів + DynamoDB для блокування
@@ -116,6 +117,25 @@ S3-бакет і таблиця DynamoDB для стейту створюють�
 `node_max_size`, `enable_metrics_server`.
 **Виходи:** `cluster_name`, `cluster_endpoint`, `cluster_version`, `cluster_arn`,
 `cluster_certificate_authority_data`, `cluster_security_group_id`, `node_group_name`, `node_role_arn`.
+
+#### Якщо немає прав на `iam:CreateRole`
+
+В акаунтах, де IAM-ролі створює адміністратор, `terraform apply` падає з `AccessDenied ... iam:CreateRole`.
+Тоді модуль може використати вже існуючі ролі (змінні `cluster_role_arn` / `node_role_arn`;
+у корені — `eks_cluster_role_arn` / `eks_node_role_arn`). Знайти ролі:
+
+```bash
+aws iam list-roles --query "Roles[].[RoleName,Arn]" --output table
+```
+
+Потрібні: роль із trust policy для `eks.amazonaws.com` і `AmazonEKSClusterPolicy`, та роль для
+`ec2.amazonaws.com` з `AmazonEKSWorkerNodePolicy`, `AmazonEKS_CNI_Policy`, `AmazonEC2ContainerRegistryReadOnly`.
+
+```bash
+terraform apply \
+  -var 'eks_cluster_role_arn=arn:aws:iam::<ACCOUNT_ID>:role/<cluster-role>' \
+  -var 'eks_node_role_arn=arn:aws:iam::<ACCOUNT_ID>:role/<node-role>'
+```
 
 > Якщо у вашому регіоні версія `1.35` недоступна, перегляньте підтримувані:
 > `aws eks describe-cluster-versions --region us-west-2` і змініть `cluster_version` у `main.tf`.

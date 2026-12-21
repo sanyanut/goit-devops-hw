@@ -52,6 +52,10 @@ module "eks" {
   private_subnet_ids = module.vpc.private_subnet_ids
   public_subnet_ids  = module.vpc.public_subnet_ids
 
+  # Якщо користувачу заборонено iam:CreateRole — вкажіть ARN уже існуючих ролей
+  cluster_role_arn = var.eks_cluster_role_arn
+  node_role_arn    = var.eks_node_role_arn
+
   node_instance_types = ["t3.medium"]
   node_desired_size   = 2
   node_min_size       = 1

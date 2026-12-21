@@ -60,3 +60,15 @@ variable "enable_metrics_server" {
   type        = bool
   default     = true
 }
+
+variable "cluster_role_arn" {
+  description = "ARN готової IAM-ролі для control plane (null — модуль створить роль сам)"
+  type        = string
+  default     = null
+}
+
+variable "node_role_arn" {
+  description = "ARN готової IAM-ролі для worker-нод (null — модуль створить роль сам)"
+  type        = string
+  default     = null
+}

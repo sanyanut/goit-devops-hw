@@ -35,5 +35,5 @@ output "node_group_name" {
 
 output "node_role_arn" {
   description = "ARN IAM-ролі worker-нод"
-  value       = aws_iam_role.node.arn
+  value       = local.node_role_arn
 }

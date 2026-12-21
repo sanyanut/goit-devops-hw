@@ -1,7 +1,17 @@
+locals {
+  # Якщо передано ARN готової ролі — використовуємо її, інакше створюємо свою
+  create_cluster_role = var.cluster_role_arn == null
+  create_node_role    = var.node_role_arn == null
+  cluster_role_arn    = local.create_cluster_role ? aws_iam_role.cluster[0].arn : var.cluster_role_arn
+  node_role_arn       = local.create_node_role ? aws_iam_role.node[0].arn : var.node_role_arn
+}
+
 ############################################
 # IAM-роль для control plane EKS
 ############################################
 resource "aws_iam_role" "cluster" {
+  count = local.create_cluster_role ? 1 : 0
+
   name = "${var.cluster_name}-cluster-role"
 
   assume_role_policy = jsonencode({
@@ -21,7 +31,9 @@ resource "aws_iam_role" "cluster" {
 }
 
 resource "aws_iam_role_policy_attachment" "cluster_policy" {
-  role       = aws_iam_role.cluster.name
+  count = local.create_cluster_role ? 1 : 0
+
+  role       = aws_iam_role.cluster[0].name
   policy_arn = "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy"
 }
 
@@ -31,7 +43,7 @@ resource "aws_iam_role_policy_attachment" "cluster_policy" {
 resource "aws_eks_cluster" "main" {
   name     = var.cluster_name
   version  = var.cluster_version
-  role_arn = aws_iam_role.cluster.arn
+  role_arn = local.cluster_role_arn
 
   vpc_config {
     # Control plane отримує мережеві інтерфейси в усіх підмережах VPC
@@ -59,6 +71,8 @@ resource "aws_eks_cluster" "main" {
 # IAM-роль для worker-нод
 ############################################
 resource "aws_iam_role" "node" {
+  count = local.create_node_role ? 1 : 0
+
   name = "${var.cluster_name}-node-role"
 
   assume_role_policy = jsonencode({
@@ -79,13 +93,13 @@ resource "aws_iam_role" "node" {
 
 # Політики для нод: реєстрація в кластері, мережа (VPC CNI), pull образів з ECR
 resource "aws_iam_role_policy_attachment" "node" {
-  for_each = toset([
+  for_each = local.create_node_role ? toset([
     "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy",
     "arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy",
     "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly",
-  ])
+  ]) : toset([])
 
-  role       = aws_iam_role.node.name
+  role       = aws_iam_role.node[0].name
   policy_arn = each.value
 }
 
@@ -95,7 +109,7 @@ resource "aws_iam_role_policy_attachment" "node" {
 resource "aws_eks_node_group" "main" {
   cluster_name    = aws_eks_cluster.main.name
   node_group_name = "${var.cluster_name}-nodes"
-  node_role_arn   = aws_iam_role.node.arn
+  node_role_arn   = local.node_role_arn
   subnet_ids      = var.private_subnet_ids # вихід в інтернет через NAT Gateway
 
   instance_types = var.node_instance_types
