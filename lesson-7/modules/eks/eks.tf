@@ -67,30 +67,23 @@ resource "aws_eks_cluster" "main" {
   }
 
   # --- EKS Auto Mode (вмикається змінною auto_mode) ---
-  dynamic "compute_config" {
-    for_each = var.auto_mode ? [1] : []
-    content {
-      enabled       = true
-      node_pools    = ["general-purpose", "system"]
-      node_role_arn = local.node_role_arn
+  # Блоки задаються завжди: провайдер вимагає, щоб усі три прапорці були
+  # однаково true або false (інакше кластер не можна перевести з Auto Mode)
+  compute_config {
+    enabled       = var.auto_mode
+    node_pools    = var.auto_mode ? ["general-purpose", "system"] : null
+    node_role_arn = var.auto_mode ? local.node_role_arn : null
+  }
+
+  kubernetes_network_config {
+    elastic_load_balancing {
+      enabled = var.auto_mode
     }
   }
 
-  dynamic "kubernetes_network_config" {
-    for_each = var.auto_mode ? [1] : []
-    content {
-      elastic_load_balancing {
-        enabled = true
-      }
-    }
-  }
-
-  dynamic "storage_config" {
-    for_each = var.auto_mode ? [1] : []
-    content {
-      block_storage {
-        enabled = true
-      }
+  storage_config {
+    block_storage {
+      enabled = var.auto_mode
     }
   }
 
