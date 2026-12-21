@@ -5,7 +5,7 @@ terraform {
   backend "s3" {
     bucket         = "sanyanut-terraform-state-lesson-5"
     key            = "lesson-5/terraform.tfstate"
-    region         = "us-east-1"
+    region         = "us-west-2"
     dynamodb_table = "sanyanut-terraform-locks"
     encrypt        = true
   }
