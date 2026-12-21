@@ -10,6 +10,8 @@ Terraform-проєкт розгортає в AWS (регіон `us-west-2`) ін
 - **EKS** — кластер Kubernetes із managed node group у приватних підмережах і add-on `metrics-server`;
 - **Helm-чарт `django-app`** — Deployment, Service (LoadBalancer), HPA (2→6 подів при CPU > 70%), ConfigMap.
 
+> Звіт про фактичне розгортання з виводами команд — у [REPORT.md](REPORT.md).
+
 ## Структура проєкту
 
 ```
@@ -58,7 +60,8 @@ lesson-7/
 │       ├── values.yaml           # Параметри образу, сервісу, конфігурації та autoscaler
 │       └── values-eks-auto-mode.yaml  # Додаткові значення для кластера в EKS Auto Mode (NLB)
 │
-└── README.md
+├── README.md
+└── REPORT.md                # Звіт про розгортання та перевірку
 ```
 
 ## Вимоги
