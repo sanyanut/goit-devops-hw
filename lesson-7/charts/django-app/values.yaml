@@ -12,6 +12,9 @@ containerPort: 8000
 service:
   type: LoadBalancer
   port: 80
+  # Для EKS Auto Mode: "eks.amazonaws.com/nlb" (див. values-eks-auto-mode.yaml)
+  loadBalancerClass: ""
+  annotations: {}
 
 resources:
   # requests.cpu обов'язковий — від нього HPA рахує відсоток навантаження

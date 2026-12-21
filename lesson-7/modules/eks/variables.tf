@@ -72,3 +72,9 @@ variable "node_role_arn" {
   type        = string
   default     = null
 }
+
+variable "auto_mode" {
+  description = "Увімкнути EKS Auto Mode (AWS керує нодами); інакше — managed node group"
+  type        = bool
+  default     = false
+}

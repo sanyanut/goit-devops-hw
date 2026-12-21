@@ -45,9 +45,15 @@ resource "aws_eks_cluster" "main" {
   version  = var.cluster_version
   role_arn = local.cluster_role_arn
 
+  # В Auto Mode AWS сам керує нодами, мережею (VPC CNI), балансувальниками й дисками,
+  # тому self-managed add-ons не встановлюються
+  bootstrap_self_managed_addons = !var.auto_mode
+
   vpc_config {
-    # Control plane отримує мережеві інтерфейси в усіх підмережах VPC
-    subnet_ids              = concat(var.private_subnet_ids, var.public_subnet_ids)
+    # Control plane отримує мережеві інтерфейси в підмережах VPC.
+    # В Auto Mode — лише приватні: у них AWS запускає ноди (вихід через NAT),
+    # а балансувальники шукає за тегами kubernetes.io/role/elb у публічних
+    subnet_ids              = var.auto_mode ? var.private_subnet_ids : concat(var.private_subnet_ids, var.public_subnet_ids)
     endpoint_public_access  = true # доступ kubectl з інтернету
     endpoint_private_access = true # доступ нод до API зсередини VPC
     public_access_cidrs     = var.public_access_cidrs
@@ -58,6 +64,34 @@ resource "aws_eks_cluster" "main" {
   access_config {
     authentication_mode                         = "API_AND_CONFIG_MAP"
     bootstrap_cluster_creator_admin_permissions = true
+  }
+
+  # --- EKS Auto Mode (вмикається змінною auto_mode) ---
+  dynamic "compute_config" {
+    for_each = var.auto_mode ? [1] : []
+    content {
+      enabled       = true
+      node_pools    = ["general-purpose", "system"]
+      node_role_arn = local.node_role_arn
+    }
+  }
+
+  dynamic "kubernetes_network_config" {
+    for_each = var.auto_mode ? [1] : []
+    content {
+      elastic_load_balancing {
+        enabled = true
+      }
+    }
+  }
+
+  dynamic "storage_config" {
+    for_each = var.auto_mode ? [1] : []
+    content {
+      block_storage {
+        enabled = true
+      }
+    }
   }
 
   tags = {
@@ -105,8 +139,11 @@ resource "aws_iam_role_policy_attachment" "node" {
 
 ############################################
 # Managed Node Group у приватних підмережах
+# (не потрібна в Auto Mode — там ноди створює AWS)
 ############################################
 resource "aws_eks_node_group" "main" {
+  count = var.auto_mode ? 0 : 1
+
   cluster_name    = aws_eks_cluster.main.name
   node_group_name = "${var.cluster_name}-nodes"
   node_role_arn   = local.node_role_arn

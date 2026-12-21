@@ -29,11 +29,16 @@ output "cluster_security_group_id" {
 }
 
 output "node_group_name" {
-  description = "Назва managed node group"
-  value       = aws_eks_node_group.main.node_group_name
+  description = "Назва managed node group (в Auto Mode — null)"
+  value       = try(aws_eks_node_group.main[0].node_group_name, null)
 }
 
 output "node_role_arn" {
   description = "ARN IAM-ролі worker-нод"
   value       = local.node_role_arn
+}
+
+output "auto_mode" {
+  description = "Чи увімкнено EKS Auto Mode"
+  value       = var.auto_mode
 }

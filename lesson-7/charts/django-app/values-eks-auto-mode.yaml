@@ -1,0 +1,8 @@
+# Додаткові значення для кластера в режимі EKS Auto Mode:
+#   helm upgrade --install django-app charts/django-app -f charts/django-app/values-eks-auto-mode.yaml ...
+# Балансувальник створює вбудований контролер Auto Mode (Network Load Balancer).
+# За замовчуванням він внутрішній, тому явно робимо його публічним.
+service:
+  loadBalancerClass: eks.amazonaws.com/nlb
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing

@@ -56,6 +56,9 @@ module "eks" {
   cluster_role_arn = var.eks_cluster_role_arn
   node_role_arn    = var.eks_node_role_arn
 
+  # Auto Mode: ноди, VPC CNI, балансувальники й диски керуються AWS
+  auto_mode = var.eks_auto_mode
+
   node_instance_types = ["t3.medium"]
   node_desired_size   = 2
   node_min_size       = 1

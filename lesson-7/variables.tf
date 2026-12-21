@@ -9,3 +9,9 @@ variable "eks_node_role_arn" {
   type        = string
   default     = null
 }
+
+variable "eks_auto_mode" {
+  description = "Увімкнути EKS Auto Mode замість managed node group"
+  type        = bool
+  default     = false
+}

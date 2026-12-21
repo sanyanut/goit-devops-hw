@@ -55,7 +55,8 @@ lesson-7/
 │       │   ├── _helpers.tpl
 │       │   └── NOTES.txt
 │       ├── Chart.yaml
-│       └── values.yaml           # Параметри образу, сервісу, конфігурації та autoscaler
+│       ├── values.yaml           # Параметри образу, сервісу, конфігурації та autoscaler
+│       └── values-eks-auto-mode.yaml  # Додаткові значення для кластера в EKS Auto Mode (NLB)
 │
 └── README.md
 ```
@@ -136,6 +137,29 @@ terraform apply \
   -var 'eks_cluster_role_arn=arn:aws:iam::<ACCOUNT_ID>:role/<cluster-role>' \
   -var 'eks_node_role_arn=arn:aws:iam::<ACCOUNT_ID>:role/<node-role>'
 ```
+
+#### EKS Auto Mode (`auto_mode = true`)
+
+Модуль підтримує два режими:
+
+| | Managed node group (за замовчуванням) | EKS Auto Mode |
+|---|---|---|
+| Ноди | `aws_eks_node_group` (t3.medium, 1–3) | AWS сам підбирає й масштабує EC2 (node pools `general-purpose`, `system`) |
+| Мережа подів, LB, диски | add-ons + in-tree контролер | вбудовані в Auto Mode |
+| Політики ролі нод | `AmazonEKSWorkerNodePolicy`, `AmazonEKS_CNI_Policy`, `AmazonEC2ContainerRegistryReadOnly` | `AmazonEKSWorkerNodeMinimalPolicy`, `AmazonEC2ContainerRegistryPullOnly` |
+| Політики ролі кластера | `AmazonEKSClusterPolicy` | + `AmazonEKSComputePolicy`, `AmazonEKSBlockStoragePolicy`, `AmazonEKSLoadBalancingPolicy`, `AmazonEKSNetworkingPolicy` |
+
+У навчальному акаунті курсу підготовлено ролі саме для Auto Mode, тому `terraform.tfvars` виглядає так:
+
+```hcl
+eks_auto_mode        = true
+eks_cluster_role_arn = "arn:aws:iam::<ACCOUNT_ID>:role/focc-eks-cluster-role"
+eks_node_role_arn    = "arn:aws:iam::<ACCOUNT_ID>:role/focc-eks-node-role"
+```
+
+В Auto Mode `kubectl get nodes` спочатку порожній — ноди з'являються, щойно в кластер потрапляють поди
+(metrics-server, застосунок). Сервіс `LoadBalancer` обслуговує вбудований контролер Auto Mode, тому чарт
+встановлюється з `-f charts/django-app/values-eks-auto-mode.yaml` (NLB, `internet-facing`).
 
 > Якщо у вашому регіоні версія `1.35` недоступна, перегляньте підтримувані:
 > `aws eks describe-cluster-versions --region us-west-2` і змініть `cluster_version` у `main.tf`.
@@ -229,6 +253,15 @@ helm lint charts/django-app
 helm upgrade --install django-app charts/django-app \
   --set image.repository="$(terraform output -raw ecr_repository_url)" \
   --set image.tag=latest \
+  --set secret.DJANGO_SECRET_KEY="$(openssl rand -hex 32)"
+```
+
+Для кластера в EKS Auto Mode додайте файл зі значеннями для NLB:
+
+```bash
+helm upgrade --install django-app charts/django-app \
+  -f charts/django-app/values-eks-auto-mode.yaml \
+  --set image.repository="$(terraform output -raw ecr_repository_url)" \
   --set secret.DJANGO_SECRET_KEY="$(openssl rand -hex 32)"
 ```
 
