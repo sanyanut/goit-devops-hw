@@ -147,11 +147,10 @@ kubectl get pods -n argocd
 enable_irsa                   = false
 eks_cluster_role_arn          = "arn:aws:iam::<ACCOUNT_ID>:role/<cluster-role>"
 eks_node_role_arn             = "arn:aws:iam::<ACCOUNT_ID>:role/<node-role>"
-jenkins_aws_access_key_id     = "<AWS_ACCESS_KEY_ID>"
-jenkins_aws_secret_access_key = "<AWS_SECRET_ACCESS_KEY>"
 ```
 
-- Ключі AWS потрапляють у Kubernetes Secret, який отримує лише контейнер Kaniko. Їхній власник повинен мати право push в ECR.
+- Terraform сам отримує тимчасовий пароль до ECR від імені вашого користувача і передає його лише контейнеру Kaniko.
+  Пароль діє 12 годин. Якщо збірка падає з помилкою авторизації в ECR, виконайте `terraform apply` ще раз.
 - EBS CSI driver у цьому режимі використовує роль нод. Якщо вона не має `AmazonEBSCSIDriverPolicy`,
   add-on не стане активним і `terraform apply` завершиться помилкою. Тоді додайте `jenkins_persistence_enabled = false`:
   add-on не встановлюється, а Jenkins працює без диска. Job і credentials відновлюються з JCasC, але історія збірок зникне після перезапуску пода.
@@ -247,7 +246,7 @@ terraform destroy
 
 ## Безпека
 
-- `github_token` і ключі AWS зберігаються в Terraform state. Бакет зашифрований і закритий від публічного доступу,
+- `github_token` і тимчасовий пароль ECR зберігаються в Terraform state. Бакет зашифрований і закритий від публічного доступу,
   а `terraform.tfvars` не потрапляє в Git.
 - Jenkins доступний через HTTP. Обмежте доступ своєю IP-адресою: `ui_allowed_cidrs = ["<IP>/32"]`.
 - `DJANGO_SECRET_KEY` і `POSTGRES_PASSWORD` у `values.yaml` — навчальні значення, видимі в Git.

@@ -13,11 +13,10 @@ spec:
       image: gcr.io/kaniko-project/executor:v1.24.0-debug
       command: ["/busybox/cat"]
       tty: true
-      envFrom:
-        # Існує, лише якщо IRSA недоступний і ключі передано через Terraform
-        - secretRef:
-            name: jenkins-aws-credentials
-            optional: true
+      volumeMounts:
+        - name: ecr-auth
+          mountPath: /ecr-auth
+          readOnly: true
       resources:
         requests:
           cpu: 250m
@@ -32,6 +31,12 @@ spec:
         requests:
           cpu: 50m
           memory: 64Mi
+  volumes:
+    # Існує, лише якщо IRSA недоступний (enable_irsa = false)
+    - name: ecr-auth
+      secret:
+        secretName: jenkins-ecr-auth
+        optional: true
 '''
     }
   }
@@ -58,9 +63,13 @@ spec:
           sh '''
             export PATH="/kaniko:/busybox:$PATH"
 
-            # Авторизація в ECR через IAM-роль агента (або ключі із секрету)
+            # Авторизація в ECR: тимчасовий пароль із секрету або IAM-роль агента (IRSA)
             mkdir -p /kaniko/.docker
-            echo "{\\"credHelpers\\": {\\"${ECR_REPOSITORY_URL%%/*}\\": \\"ecr-login\\"}}" > /kaniko/.docker/config.json
+            if [ -f /ecr-auth/config.json ]; then
+              cp /ecr-auth/config.json /kaniko/.docker/config.json
+            else
+              echo "{\\"credHelpers\\": {\\"${ECR_REPOSITORY_URL%%/*}\\": \\"ecr-login\\"}}" > /kaniko/.docker/config.json
+            fi
 
             /kaniko/executor \
               --context="dir://$WORKSPACE/app" \

@@ -53,7 +53,7 @@ variable "ecr_repository_arn" {
 }
 
 variable "enable_irsa" {
-  description = "Створити IAM-роль для Jenkins-агентів (push в ECR без статичних ключів)"
+  description = "Створити IAM-роль для Jenkins-агентів (push в ECR). false — використати тимчасовий пароль ECR"
   type        = bool
   default     = true
 }
@@ -68,20 +68,6 @@ variable "oidc_provider" {
   description = "OIDC issuer кластера без https://"
   type        = string
   default     = null
-}
-
-variable "aws_access_key_id" {
-  description = "Ключ AWS для push в ECR, якщо IRSA недоступний"
-  type        = string
-  default     = null
-  sensitive   = true
-}
-
-variable "aws_secret_access_key" {
-  description = "Секретний ключ AWS для push в ECR, якщо IRSA недоступний"
-  type        = string
-  default     = null
-  sensitive   = true
 }
 
 # --- Git ---

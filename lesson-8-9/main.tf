@@ -113,14 +113,12 @@ module "jenkins" {
   persistence_enabled = var.jenkins_persistence_enabled
 
   # Push образу в ECR
-  aws_region            = local.region
-  ecr_repository_url    = module.ecr.repository_url
-  ecr_repository_arn    = module.ecr.repository_arn
-  enable_irsa           = var.enable_irsa
-  oidc_provider_arn     = module.eks.oidc_provider_arn
-  oidc_provider         = module.eks.oidc_provider
-  aws_access_key_id     = var.jenkins_aws_access_key_id
-  aws_secret_access_key = var.jenkins_aws_secret_access_key
+  aws_region         = local.region
+  ecr_repository_url = module.ecr.repository_url
+  ecr_repository_arn = module.ecr.repository_arn
+  enable_irsa        = var.enable_irsa
+  oidc_provider_arn  = module.eks.oidc_provider_arn
+  oidc_provider      = module.eks.oidc_provider
 
   # Репозиторій із кодом і Jenkinsfile
   source_repo_url    = var.source_repo_url

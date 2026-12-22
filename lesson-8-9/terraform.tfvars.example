@@ -10,6 +10,4 @@ github_token = "<GITHUB_TOKEN>"
 # enable_irsa                   = false
 # eks_cluster_role_arn          = "arn:aws:iam::<ACCOUNT_ID>:role/<cluster-role>"
 # eks_node_role_arn             = "arn:aws:iam::<ACCOUNT_ID>:role/<node-role>"
-# jenkins_aws_access_key_id     = "<AWS_ACCESS_KEY_ID>"
-# jenkins_aws_secret_access_key = "<AWS_SECRET_ACCESS_KEY>"
 # jenkins_persistence_enabled   = false # якщо роль нод не має AmazonEBSCSIDriverPolicy

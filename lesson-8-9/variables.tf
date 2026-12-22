@@ -30,20 +30,6 @@ variable "jenkins_persistence_enabled" {
   default     = true
 }
 
-variable "jenkins_aws_access_key_id" {
-  description = "Ключ AWS для push в ECR (лише коли enable_irsa = false)"
-  type        = string
-  default     = null
-  sensitive   = true
-}
-
-variable "jenkins_aws_secret_access_key" {
-  description = "Секретний ключ AWS для push в ECR (лише коли enable_irsa = false)"
-  type        = string
-  default     = null
-  sensitive   = true
-}
-
 # --- Git ---
 
 variable "github_username" {

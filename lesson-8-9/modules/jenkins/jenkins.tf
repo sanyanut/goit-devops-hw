@@ -83,18 +83,28 @@ resource "kubernetes_secret_v1" "github" {
   }
 }
 
-# Запасний варіант для акаунтів без iam:CreateRole: ключі передаються лише контейнеру Kaniko
-resource "kubernetes_secret_v1" "aws" {
-  count = nonsensitive(var.aws_access_key_id != null && var.aws_secret_access_key != null) ? 1 : 0
+# Запасний варіант для акаунтів без iam:CreateRole: тимчасовий пароль до ECR (діє 12 годин)
+# від імені користувача, який запускає Terraform. Кожен terraform apply оновлює його
+data "aws_ecr_authorization_token" "push" {
+  count = var.enable_irsa ? 0 : 1
+}
+
+resource "kubernetes_secret_v1" "ecr_auth" {
+  count = var.enable_irsa ? 0 : 1
 
   metadata {
-    name      = "jenkins-aws-credentials"
+    name      = "jenkins-ecr-auth"
     namespace = kubernetes_namespace_v1.jenkins.metadata[0].name
   }
 
   data = {
-    AWS_ACCESS_KEY_ID     = var.aws_access_key_id
-    AWS_SECRET_ACCESS_KEY = var.aws_secret_access_key
+    "config.json" = jsonencode({
+      auths = {
+        (split("/", var.ecr_repository_url)[0]) = {
+          auth = data.aws_ecr_authorization_token.push[0].authorization_token
+        }
+      }
+    })
   }
 }
 
