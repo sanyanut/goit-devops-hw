@@ -14,7 +14,7 @@ def index(request):
         status = 500
 
     html = (
-        "<h1>Django + PostgreSQL + Nginx in Docker</h1>"
+        "<h1>Django CI/CD: Jenkins + Argo CD</h1>"
         f"<p>{db_status}</p>"
     )
     return HttpResponse(html, status=status)
