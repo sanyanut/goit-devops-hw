@@ -153,8 +153,8 @@ jenkins_aws_secret_access_key = "<AWS_SECRET_ACCESS_KEY>"
 
 - Ключі AWS потрапляють у Kubernetes Secret, який отримує лише контейнер Kaniko. Їхній власник повинен мати право push в ECR.
 - EBS CSI driver у цьому режимі використовує роль нод. Якщо вона не має `AmazonEBSCSIDriverPolicy`,
-  PVC Jenkins зависне в `Pending`. Тоді додайте `jenkins_persistence_enabled = false`: Jenkins працюватиме
-  без диска. Job і credentials відновлюються з JCasC, але історія збірок зникне після перезапуску пода.
+  add-on не стане активним і `terraform apply` завершиться помилкою. Тоді додайте `jenkins_persistence_enabled = false`:
+  add-on не встановлюється, а Jenkins працює без диска. Job і credentials відновлюються з JCasC, але історія збірок зникне після перезапуску пода.
 
 ## 3. Як перевірити Jenkins job
 

@@ -25,7 +25,7 @@ variable "ui_allowed_cidrs" {
 # --- Jenkins ---
 
 variable "jenkins_persistence_enabled" {
-  description = "Зберігати дані Jenkins на EBS-диску. false — якщо EBS CSI driver не має IAM-прав"
+  description = "Встановити EBS CSI driver і зберігати дані Jenkins на EBS-диску. false — якщо роль нод не має прав на EBS"
   type        = bool
   default     = true
 }

@@ -95,6 +95,9 @@ module "eks" {
   # OIDC-провайдер і роль для EBS CSI driver
   enable_irsa = var.enable_irsa
 
+  # Диски потрібні лише Jenkins; без IAM-прав на EBS add-on не стає активним
+  enable_ebs_csi_driver = var.jenkins_persistence_enabled
+
   node_instance_types = ["t3.medium"]
   node_desired_size   = 3 # Jenkins + агенти, Argo CD і застосунок
   node_min_size       = 1
