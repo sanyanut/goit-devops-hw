@@ -1,0 +1,15 @@
+# Скопіюйте у terraform.tfvars (він у .gitignore) і заповніть.
+# Значення потрапляють у Terraform state, тому доступ до S3-бакета має бути обмежений.
+
+github_token = "<GITHUB_TOKEN>"
+
+# Доступ до Jenkins та Argo CD лише зі своєї IP-адреси
+# ui_allowed_cidrs = ["203.0.113.10/32"]
+
+# --- Акаунт, де заборонено iam:CreateRole (навчальний акаунт курсу) ---
+# enable_irsa                   = false
+# eks_cluster_role_arn          = "arn:aws:iam::<ACCOUNT_ID>:role/<cluster-role>"
+# eks_node_role_arn             = "arn:aws:iam::<ACCOUNT_ID>:role/<node-role>"
+# jenkins_aws_access_key_id     = "<AWS_ACCESS_KEY_ID>"
+# jenkins_aws_secret_access_key = "<AWS_SECRET_ACCESS_KEY>"
+# jenkins_persistence_enabled   = false # якщо роль нод не має AmazonEBSCSIDriverPolicy

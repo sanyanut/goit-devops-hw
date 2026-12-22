@@ -1,0 +1,16 @@
+# Конфігурація Argo CD
+configs:
+  cm:
+    # Як часто Argo CD перевіряє Git (стандартно ~2-3 хв)
+    timeout.reconciliation: 60s
+
+server:
+  service:
+    # HTTPS із самопідписаним сертифікатом Argo CD
+    type: LoadBalancer
+
+# Компоненти, які тут не потрібні (SSO та сповіщення), — економимо ресурси нод
+dex:
+  enabled: false
+notifications:
+  enabled: false

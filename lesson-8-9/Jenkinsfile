@@ -1,0 +1,113 @@
+// CI/CD для Django: Kaniko збирає образ -> ECR -> новий тег у GitOps-репозиторії -> Argo CD.
+// Змінні AWS_REGION, ECR_REPOSITORY_URL, GITOPS_* задає Terraform (modules/jenkins/values.yaml).
+pipeline {
+  agent {
+    kubernetes {
+      yaml '''
+apiVersion: v1
+kind: Pod
+spec:
+  serviceAccountName: jenkins-agent
+  containers:
+    - name: kaniko
+      image: gcr.io/kaniko-project/executor:v1.24.0-debug
+      command: ["/busybox/cat"]
+      tty: true
+      envFrom:
+        # Існує, лише якщо IRSA недоступний і ключі передано через Terraform
+        - secretRef:
+            name: jenkins-aws-credentials
+            optional: true
+      resources:
+        requests:
+          cpu: 250m
+          memory: 512Mi
+        limits:
+          memory: 1536Mi
+    - name: git
+      image: alpine/git:v2.49.1
+      command: ["cat"]
+      tty: true
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+'''
+    }
+  }
+
+  options {
+    disableConcurrentBuilds()
+    timeout(time: 30, unit: 'MINUTES')
+  }
+
+  stages {
+    stage('Prepare') {
+      steps {
+        script {
+          // Унікальний тег: номер збірки + коміт, з якого зібрано образ
+          env.IMAGE_TAG = "${env.BUILD_NUMBER}-${env.GIT_COMMIT.substring(0, 7)}"
+          currentBuild.displayName = env.IMAGE_TAG
+        }
+      }
+    }
+
+    stage('Build and push image') {
+      steps {
+        container('kaniko') {
+          sh '''
+            export PATH="/kaniko:/busybox:$PATH"
+
+            # Авторизація в ECR через IAM-роль агента (або ключі із секрету)
+            mkdir -p /kaniko/.docker
+            echo "{\\"credHelpers\\": {\\"${ECR_REPOSITORY_URL%%/*}\\": \\"ecr-login\\"}}" > /kaniko/.docker/config.json
+
+            /kaniko/executor \
+              --context="dir://$WORKSPACE/app" \
+              --dockerfile="$WORKSPACE/app/Dockerfile" \
+              --destination="$ECR_REPOSITORY_URL:$IMAGE_TAG" \
+              --destination="$ECR_REPOSITORY_URL:latest"
+          '''
+        }
+      }
+    }
+
+    stage('Update Helm chart in Git') {
+      steps {
+        container('git') {
+          withCredentials([usernamePassword(credentialsId: 'github-token', usernameVariable: 'GIT_USERNAME', passwordVariable: 'GIT_TOKEN')]) {
+            sh '''
+              set -eu
+              # Токен читається зі змінних середовища і не потрапляє ні в URL, ні в .git/config
+              export GIT_TERMINAL_PROMPT=0
+              git config --global credential.helper '!f() { echo "username=$GIT_USERNAME"; echo "password=$GIT_TOKEN"; }; f'
+              git config --global user.name "jenkins"
+              git config --global user.email "jenkins@example.com"
+
+              git clone --depth 1 --branch "$GITOPS_BRANCH" "$GITOPS_REPO_URL" gitops
+              cd gitops
+
+              # Змінюємо repository і tag лише в блоці image:
+              VALUES="$GITOPS_CHART_PATH/values.yaml"
+              sed -i "/^image:/,/^[^ #]/ {
+                s|^  repository:.*|  repository: $ECR_REPOSITORY_URL|
+                s|^  tag:.*|  tag: \\"$IMAGE_TAG\\"|
+              }" "$VALUES"
+              grep -qF "tag: \\"$IMAGE_TAG\\"" "$VALUES"
+
+              git add "$VALUES"
+              git commit -m "Update django-app image to $IMAGE_TAG"
+              git push origin "HEAD:$GITOPS_BRANCH"
+            '''
+          }
+        }
+      }
+    }
+  }
+
+  post {
+    success {
+      echo "Pushed ${env.ECR_REPOSITORY_URL}:${env.IMAGE_TAG}; Argo CD will sync it from ${env.GITOPS_REPO_URL}"
+    }
+  }
+}
