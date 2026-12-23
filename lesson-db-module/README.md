@@ -4,6 +4,8 @@
 залежно від прапора `use_aurora`. Його підключено до інфраструктури з попереднього завдання: VPC, ECR, EKS, Jenkins, Argo CD
 (регіон `us-west-2`).
 
+> Звіт про перевірку в AWS — у [REPORT.md](REPORT.md).
+
 | Ресурс | `use_aurora = false` | `use_aurora = true` |
 |---|---|---|
 | База даних | `aws_db_instance` | `aws_rds_cluster` + `aws_rds_cluster_instance` (writer і, за потреби, reader) |
@@ -213,6 +215,12 @@ cp terraform.tfvars.example terraform.tfvars   # впишіть github_token, з
 terraform init
 terraform apply -target=module.rds                              # звичайна RDS
 terraform apply -target=module.rds -var="db_use_aurora=true"    # заміна на Aurora
+```
+
+Після перевірки видаліть створене (для Aurora додайте `-var="db_use_aurora=true"`):
+
+```bash
+terraform destroy -target=module.rds -target=module.vpc
 ```
 
 ### Уся інфраструктура
