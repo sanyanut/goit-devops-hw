@@ -4,6 +4,8 @@ Terraform створює в AWS (регіон `us-west-2`) кластер EKS, �
 Після `git push` Jenkins тестує код, збирає образ і публікує його в ECR, а Argo CD розгортає нову версію в кластері.
 Prometheus збирає метрики, Grafana їх показує, а HPA змінює кількість подів залежно від навантаження.
 
+> Звіт про фактичне розгортання в AWS — у [REPORT.md](REPORT.md).
+
 ## Архітектура
 
 ```mermaid
@@ -52,6 +54,7 @@ Project/
 ├── variables.tf
 ├── outputs.tf
 ├── terraform.tfvars.example  # Приклад значень
+├── REPORT.md                 # Звіт про розгортання
 ├── modules/
 │   ├── s3-backend/
 │   ├── vpc/
@@ -234,13 +237,20 @@ NAT Gateway у кожній зоні, постійне сховище для Pro
    kubectl get svc -n django-app                    # має бути порожньо
    ```
 
-2. Поверніть стейт із S3 локально, бо бакет теж буде видалено: закоментуйте `backend.tf` і виконайте
+2. Видаліть об'єкт `Prometheus`, поки працює його оператор. Інакше `terraform destroy` може зависнути на релізі
+   `kube-prometheus-stack`:
+
+   ```bash
+   kubectl delete prometheus --all -n monitoring
+   ```
+
+3. Поверніть стейт із S3 локально, бо бакет теж буде видалено: закоментуйте `backend.tf` і виконайте
 
    ```bash
    terraform init -migrate-state
    ```
 
-3. Видаліть інфраструктуру:
+4. Видаліть інфраструктуру:
 
    ```bash
    terraform destroy
