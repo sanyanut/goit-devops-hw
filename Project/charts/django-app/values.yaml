@@ -1,0 +1,48 @@
+# Кількість реплік, коли HPA вимкнений (з увімкненим HPA керує autoscaler)
+replicaCount: 2
+
+image:
+  # repository і tag автоматично перезаписує Jenkins pipeline (див. Jenkinsfile)
+  repository: <ACCOUNT_ID>.dkr.ecr.us-west-2.amazonaws.com/final-project-django-app
+  tag: latest
+  pullPolicy: IfNotPresent
+
+containerPort: 8000
+
+service:
+  type: LoadBalancer
+  port: 80
+  annotations: {}
+
+resources:
+  # requests.cpu обов'язковий — від нього HPA рахує відсоток навантаження
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+# Метрики Prometheus: окремий порт, якого немає в Service.
+# podMonitor потребує CRD з kube-prometheus-stack
+metrics:
+  port: 8001
+  podMonitor:
+    enabled: true
+    interval: 15s
+
+# Нечутливі змінні середовища — потрапляють у ConfigMap
+config:
+  DJANGO_DEBUG: "0"
+  # Адреса балансувальника заздалегідь невідома, а health check звертається за IP пода
+  DJANGO_ALLOWED_HOSTS: "*"
+
+# Secret із DJANGO_SECRET_KEY і POSTGRES_* (адреса RDS, логін, пароль).
+# Його створює Terraform (Project/main.tf), тому секретів у Git немає
+existingSecret: django-app-secret

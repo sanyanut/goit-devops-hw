@@ -29,3 +29,7 @@ to the `web` service, reachable inside the network under the alias `django`.
 docker compose down        # keep DB data
 docker compose down -v     # also remove the postgres_data volume
 ```
+
+## final-project
+
+Фінальний проєкт (AWS, Terraform, EKS, RDS, Jenkins, Argo CD, Prometheus, Grafana) — у каталозі [Project](Project/README.md).

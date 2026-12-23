@@ -1,0 +1,19 @@
+# Скопіюйте у terraform.tfvars (він у .gitignore) і заповніть.
+# Значення потрапляють у Terraform state, тому доступ до S3-бакета має бути обмежений.
+
+github_token = "<GITHUB_TOKEN>"
+
+# Доступ до Kubernetes API лише зі своєї IP-адреси
+# eks_public_access_cidrs = ["203.0.113.10/32"]
+
+# --- База даних ---
+# db_use_aurora     = true             # Aurora Cluster замість звичайної RDS
+# db_engine_version = "17.7"
+# db_instance_class = "db.t4g.medium"
+# db_multi_az       = true
+
+# --- Акаунт, де заборонено iam:CreateRole (навчальний акаунт курсу) ---
+# enable_irsa                   = false
+# eks_cluster_role_arn          = "arn:aws:iam::<ACCOUNT_ID>:role/<cluster-role>"
+# eks_node_role_arn             = "arn:aws:iam::<ACCOUNT_ID>:role/<node-role>"
+# jenkins_persistence_enabled   = false # якщо роль нод не має AmazonEBSCSIDriverPolicy

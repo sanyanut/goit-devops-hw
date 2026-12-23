@@ -1,0 +1,43 @@
+# Конфігурація kube-prometheus-stack
+grafana:
+  # Коротка назва сервісу: kubectl port-forward svc/grafana 3000:80 -n monitoring
+  fullnameOverride: grafana
+  service:
+    type: ClusterIP
+    port: 80
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+  sidecar:
+    datasources:
+      alertmanager:
+        enabled: false
+
+prometheus:
+  prometheusSpec:
+    # Збирати метрики з усіх ServiceMonitor і PodMonitor кластера, зокрема з чарта django-app
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    # Метрики зберігаються в emptyDir. Диск довелося б видаляти вручну:
+    # PVC від StatefulSet залишається після видалення релізу
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        memory: 1536Mi
+
+# Сповіщення не налаштовані — економимо ресурси нод
+alertmanager:
+  enabled: false
+
+# У EKS ці компоненти керовані AWS або недоступні для Prometheus
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
