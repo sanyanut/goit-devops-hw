@@ -1,0 +1,18 @@
+# Обидва списки передає Terraform (змінні applications і repositories модуля argo_cd).
+#
+# Приклад:
+# applications:
+#   - name: django-app
+#     namespace: django-app
+#     repo_url: https://github.com/<user>/<gitops-repo>.git
+#     path: charts/django-app
+#     target_revision: main
+#     value_files: [values.yaml]
+applications: []
+
+# repositories:
+#   - name: gitops
+#     url: https://github.com/<user>/<gitops-repo>.git
+#     username: ""   # лише для приватних репозиторіїв
+#     password: ""
+repositories: []

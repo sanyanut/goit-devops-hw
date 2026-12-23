@@ -1,0 +1,53 @@
+# Кількість реплік, коли HPA вимкнений (з увімкненим HPA керує autoscaler)
+replicaCount: 2
+
+image:
+  # repository і tag автоматично перезаписує Jenkins pipeline (див. Jenkinsfile)
+  repository: <ACCOUNT_ID>.dkr.ecr.us-west-2.amazonaws.com/lesson-db-module-django-app
+  tag: latest
+  pullPolicy: IfNotPresent
+
+containerPort: 8000
+
+service:
+  type: LoadBalancer
+  port: 80
+  annotations: {}
+
+resources:
+  # requests.cpu обов'язковий — від нього HPA рахує відсоток навантаження
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+# Змінні середовища з теми 4 (docker-compose.yml / .env.example).
+# Потрапляють у ConfigMap і підключаються до контейнера через envFrom.
+config:
+  DJANGO_DEBUG: "0"
+  DJANGO_ALLOWED_HOSTS: "*"
+  POSTGRES_DB: django_db
+  POSTGRES_USER: django
+  # Ім'я Service PostgreSQL з цього ж чарту (<release>-postgres) підставляється
+  # автоматично; задайте значення, щоб використати зовнішню БД (напр. RDS)
+  POSTGRES_HOST: ""
+  POSTGRES_PORT: "5432"
+
+# Чутливі змінні — у Secret (теж через envFrom)
+secret:
+  DJANGO_SECRET_KEY: change-me-in-production
+  POSTGRES_PASSWORD: django
+
+# PostgreSQL усередині кластера, щоб застосунок з теми 4 мав БД.
+# Дані зберігаються в emptyDir — лише для навчального середовища.
+postgresql:
+  enabled: true
+  image: postgres:16-alpine
